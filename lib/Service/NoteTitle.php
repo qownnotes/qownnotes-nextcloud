@@ -32,9 +32,17 @@ class NoteTitle {
 	}
 
 	/**
-	 * Derives the note name from the first line of the note text, like QOwnNotes Desktop
+	 * Derives the note name from the first line after any initial front matter
 	 */
 	public static function fromContent(string $content): string {
+		if (preg_match('/\A---(?:\r\n|[\r\n]|\z)/u', $content, $opening) === 1) {
+			$rest = substr($content, strlen($opening[0]));
+			if (preg_match('/(?:\A|[\r\n])---(?:\r\n|[\r\n]|\z)/u', $rest, $end, PREG_OFFSET_CAPTURE) !== 1) {
+				return self::DEFAULT_TITLE;
+			}
+			[$delimiter, $offset] = $end[0];
+			$content = (string)preg_replace('/\A(?:[ \t]*(?:\r\n|[\r\n]))+/u', '', substr($rest, $offset + strlen($delimiter)));
+		}
 		$firstLine = preg_split('/\R/u', $content, 2)[0] ?? '';
 		$firstLine = (string)preg_replace('/^#\s/u', '', trim($firstLine));
 		$title = self::sanitize($firstLine);

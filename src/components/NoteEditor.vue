@@ -203,7 +203,7 @@ import { useTagsStore } from '../stores/tags.js'
 import { toggleTask } from '../utils/markdown.js'
 import { attachmentUrl } from '../utils/mediaLinks.js'
 import { findHeadingLine, findLinkedNote, parseLink } from '../utils/noteLinks.js'
-import { titleFromContent } from '../utils/noteTitle.js'
+import { shouldRenameFromContent, titleFromContent } from '../utils/noteTitle.js'
 
 const AUTOSAVE_DELAY = 1000
 
@@ -255,8 +255,8 @@ export default {
 			content,
 			// The text as stored on the server
 			savedContent: content,
-			// The note is renamed if its first line changes, like in QOwnNotes Desktop; comparing with the
-			// title of the first line (instead of the file name) keeps notes whose file name differs from
+			// The note is renamed if its headline changes, like in QOwnNotes Desktop; comparing with the
+			// headline (instead of the file name) keeps notes whose file name differs from
 			// their headline, e.g. "Note 1.md" with "# Note", from being renamed on every save
 			baselineTitle: titleFromContent(content),
 			saving: false,
@@ -460,7 +460,7 @@ export default {
 			const content = this.content
 			const changes = { content }
 			const title = titleFromContent(content)
-			if (title !== this.baselineTitle) {
+			if (shouldRenameFromContent(content, title, this.baselineTitle, this.note.title)) {
 				changes.title = title
 			}
 
@@ -468,7 +468,7 @@ export default {
 			try {
 				await this.notesStore.update(this.noteId, changes)
 				this.savedContent = content
-				this.baselineTitle = title
+				this.baselineTitle = title ?? this.baselineTitle
 				this.saveError = false
 				if (changes.title !== undefined) {
 					// The server renamed the file and updated the tag links in notes.sqlite

@@ -59,7 +59,7 @@ A note has the attributes of the Notes API:
 
 - Titles are sanitized like in QOwnNotes Desktop: `/`, `\` and `:` are removed, other characters that are invalid in file names become spaces, leading dots are removed and the length is limited to 200 characters. An empty title becomes `Note`.
 - If the file name is taken, a number is appended like in QOwnNotes Desktop (`Meeting 1.md`, `Meeting 2.md`), comparing names case-insensitively.
-- `POST notes` without `title` takes the title from the first line of `content`.
+- `POST notes` without `title` takes the title from the first line of `content`, skipping any leading YAML front matter.
 - The server never renames a note because its first line changed. Clients send `title` with `PUT` to rename it.
 
 ### Updates and conflicts

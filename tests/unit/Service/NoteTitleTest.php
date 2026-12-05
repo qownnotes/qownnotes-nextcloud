@@ -42,6 +42,12 @@ class NoteTitleTest extends TestCase {
 			["\nText", 'Note'],
 			['', 'Note'],
 			["# Path/With:Colon\r\nText", 'PathWithColon'],
+			["---\nauthor: \"Patrizio\"\ntitle: Metadata\n---\n# World of Warcraft Forever", 'World of Warcraft Forever'],
+			["---\r\nauthor: Patrizio\r\n---\r\n \t\r\nMeeting\r\n=======", 'Meeting'],
+			["---\n---\n# Meeting", 'Meeting'],
+			["---\nauthor: Patrizio\n---", 'Note'],
+			["---\nauthor: Patrizio\n----\n# Meeting", 'Note'],
+			['---', 'Note'],
 		];
 	}
 

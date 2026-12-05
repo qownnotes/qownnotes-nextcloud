@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Highlight YAML front matter in the note editor instead of treating metadata as Markdown headings.
+- Preserve note names when adding YAML front matter. The editor uses the heading below the metadata and repairs a note
+  incorrectly named `---` the next time it is edited and saved.
 
 ## 26.11.1
 

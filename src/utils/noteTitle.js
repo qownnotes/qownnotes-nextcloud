@@ -7,6 +7,8 @@
 
 export const DEFAULT_TITLE = 'Note'
 export const MAX_LENGTH = 200
+const FRONTMATTER_OPENING = /^---(?:\r\n|[\r\n]|$)/u
+const FRONTMATTER_END = /(?:^|[\r\n])---(?:\r\n|[\r\n]|$)/u
 
 /**
  * Makes a title usable as file name
@@ -27,15 +29,40 @@ export function sanitizeTitle(title) {
 }
 
 /**
- * Derives the note name from the first line of the note text, like QOwnNotes Desktop
+ * Derives the note name from the first line, skipping an initial front matter block.
+ * Returns null if front matter is incomplete or there is no title below it.
  *
  * @param {string} content the note text
- * @return {string}
+ * @return {string|null}
  */
 export function titleFromContent(content) {
-	const firstLine = String(content).split(/\r\n|\r|\n/u, 1)[0] ?? ''
+	let text = String(content)
+	const opening = FRONTMATTER_OPENING.exec(text)
+	if (opening) {
+		const rest = text.slice(opening[0].length)
+		const end = FRONTMATTER_END.exec(rest)
+		if (!end) {
+			return null
+		}
+		text = rest.slice(end.index + end[0].length).replace(/^(?:[ \t]*(?:\r\n|[\r\n]))+/u, '')
+	}
+	const firstLine = text.split(/\r\n|\r|\n/u, 1)[0] ?? ''
 	const title = sanitizeTitle(firstLine.trim().replace(/^#\s/u, ''))
-	return title === '' ? DEFAULT_TITLE : title
+	return title || (opening ? null : DEFAULT_TITLE)
+}
+
+/**
+ * Whether an autosave should rename the file, including recovery from the old delimiter-as-name bug.
+ *
+ * @param {string} content the note text
+ * @param {string|null} title the title derived from this text
+ * @param {string|null} baselineTitle the last title derived from saved text
+ * @param {string} fileTitle the current filename without its extension
+ * @return {boolean}
+ */
+export function shouldRenameFromContent(content, title, baselineTitle, fileTitle) {
+	return title !== null && title !== fileTitle && (title !== baselineTitle
+		|| (fileTitle === '---' && FRONTMATTER_OPENING.test(content)))
 }
 
 /**
