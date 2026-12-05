@@ -1,6 +1,6 @@
 # QOwnNotes for Nextcloud Changelog
 
-## Unreleased
+## 26.12.1
 
 - Hide YAML front matter from the note preview.
 

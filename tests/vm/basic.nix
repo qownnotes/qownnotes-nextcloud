@@ -36,7 +36,7 @@ let
     pname = "qownnotes-frontend";
     version = "0.0.0";
     inherit src;
-    npmDepsHash = "sha256-Q0V1Njzh93PL5q8/vlvwcEqNmd4VOEmMato6wQW8c6E=";
+    npmDepsHash = "sha256-56xJ5aPjzX5PAnDu1j9OTdkZUZubSKd49qZJlQJrXo0=";
     installPhase = ''
       runHook preInstall
       mkdir -p $out
