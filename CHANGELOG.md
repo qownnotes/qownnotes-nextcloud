@@ -1,6 +1,6 @@
 # QOwnNotes for Nextcloud Changelog
 
-## Unreleased
+## 26.12.0
 
 - Highlight YAML front matter in the note editor instead of treating metadata as Markdown headings.
 - Preserve note names when adding YAML front matter. The editor uses the heading below the metadata and repairs a note
