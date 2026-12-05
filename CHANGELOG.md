@@ -1,5 +1,9 @@
 # QOwnNotes for Nextcloud Changelog
 
+## Unreleased
+
+- Highlight YAML front matter in the note editor instead of treating metadata as Markdown headings.
+
 ## 26.11.1
 
 - Fix the note folder of the Nextcloud Notes app not being taken over on first use: current versions of the Notes app

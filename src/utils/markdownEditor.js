@@ -11,6 +11,7 @@ import { Decoration, EditorView, ViewPlugin } from '@codemirror/view'
 import { tagHighlighter, tags } from '@lezer/highlight'
 import { findAngleLinks } from './angleLinks.js'
 import { codeHighlighter } from './codeHighlighting.js'
+import { withFrontmatter } from './markdownFrontmatter.js'
 
 // Use Nextcloud's theme colors so highlighting also works in dark mode.
 export const markdownHighlightStyle = HighlightStyle.define([
@@ -83,10 +84,10 @@ const codeBlockPlugin = ViewPlugin.fromClass(class {
 	}
 }, { decorations: (plugin) => plugin.decorations })
 
-const CODE_NODES = new Set(['InlineCode', 'FencedCode', 'CodeBlock', 'HTMLBlock', 'CommentBlock', 'Comment'])
+const NON_LINK_NODES = new Set(['InlineCode', 'FencedCode', 'CodeBlock', 'HTMLBlock', 'CommentBlock', 'Comment', 'Frontmatter'])
 
 /**
- * The links like <Journal.md> of a line, without the ones in code or in Markdown links
+ * The links like <Journal.md> of a line, excluding code, front matter and Markdown links
  *
  * @param {import('@lezer/common').Tree} tree the syntax tree
  * @param {import('@codemirror/state').Line} line the line
@@ -97,7 +98,7 @@ function angleLinks(tree, line) {
 		.map((link) => ({ ...link, from: line.from + link.from, to: line.from + link.to }))
 		.filter(({ from }) => {
 			for (let node = tree.resolveInner(from, 1); node; node = node.parent) {
-				if (CODE_NODES.has(node.name) || node.name === 'Link' || node.name === 'Image') {
+				if (NON_LINK_NODES.has(node.name) || node.name === 'Link' || node.name === 'Image') {
 					return false
 				}
 			}
@@ -139,13 +140,13 @@ const angleLinkPlugin = ViewPlugin.fromClass(class {
 }, { decorations: (plugin) => plugin.decorations })
 
 /**
- * Markdown and lazily loaded syntax highlighting for fenced code languages.
+ * Markdown, YAML front matter, and lazily loaded highlighting for fenced code languages.
  *
  * @return {Array} CodeMirror extensions
  */
 export function markdownEditorHighlighting() {
 	return [
-		markdown({ base: markdownLanguage, codeLanguages: languages }),
+		withFrontmatter(markdown({ base: markdownLanguage, codeLanguages: languages })),
 		syntaxHighlighting(markdownHighlightStyle),
 		syntaxHighlighting(codeHighlighter),
 		codeBlockPlugin,

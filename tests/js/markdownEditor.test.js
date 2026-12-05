@@ -10,7 +10,7 @@ import { EditorView } from '@codemirror/view'
 import { highlightTree, tags } from '@lezer/highlight'
 import { describe, expect, it } from 'vitest'
 import { codeHighlighter } from '../../src/utils/codeHighlighting.js'
-import { markdownEditorHighlighting, markdownHighlightStyle } from '../../src/utils/markdownEditor.js'
+import { linkAt, markdownEditorHighlighting, markdownHighlightStyle } from '../../src/utils/markdownEditor.js'
 
 /**
  * Returns highlighted text and classes from the actual editor parser.
@@ -42,14 +42,50 @@ describe('Markdown editor highlighting', () => {
 		expect(highlights('<!-- comment -->', codeHighlighter)).toContainEqual({ text: '<!-- comment -->', classes: 'qn-code-comment' })
 	})
 
-	it('highlights fenced JavaScript using the language alias', async () => {
+	it.each(['', '---\nauthor: "Patrizio"\n---\n'])('highlights fenced JavaScript using the language alias (front matter: %j)', async (prefix) => {
 		await languages.find((language) => language.name === 'JavaScript').load()
-		const spans = highlights('```js\nconst answer = "hello"; // comment\nlet count = 42;\nconsole.log(answer)\n```', codeHighlighter)
+		const spans = highlights(prefix + '```js\nconst answer = "hello"; // comment\nlet count = 42;\nconsole.log(answer)\n```', codeHighlighter)
 		expect(spans).toContainEqual({ text: 'const', classes: 'qn-code-keyword' })
 		expect(spans).toContainEqual({ text: '"hello"', classes: 'qn-code-string' })
 		expect(spans).toContainEqual({ text: '42', classes: 'qn-code-number' })
 		expect(spans).toContainEqual({ text: '// comment', classes: 'qn-code-comment' })
 		expect(spans).toContainEqual({ text: 'log', classes: 'qn-code-function' })
+	})
+
+	it('highlights front matter as YAML and the note body as Markdown', () => {
+		const doc = '---\nauthor: "Patrizio"\n# metadata comment\nrelated: <Journal.md>\n---\n# World of Warcraft Forever\n\nSee <Other note.md>'
+		const markdownSpans = highlights(doc)
+		const codeSpans = highlights(doc, codeHighlighter)
+		expect(codeSpans).toContainEqual({ text: 'author', classes: 'qn-code-property' })
+		expect(codeSpans).toContainEqual({ text: '"Patrizio"', classes: 'qn-code-string' })
+		expect(codeSpans).toContainEqual({ text: '# metadata comment', classes: 'qn-code-comment' })
+		const delimiters = markdownSpans.filter(({ text }) => text.trim() === '---')
+		expect(delimiters.map(({ classes }) => classes)).toEqual(Array(2).fill(markdownHighlightStyle.style([tags.meta])))
+		const headings = markdownSpans.filter(({ classes }) => classes.split(' ').includes(markdownHighlightStyle.style([tags.heading1])))
+		expect(headings.map(({ text }) => text).join('')).toBe('# World of Warcraft Forever')
+
+		const state = EditorState.create({ doc, extensions: markdownEditorHighlighting() })
+		expect(linkAt(state, doc.indexOf('Journal'))).toBeNull()
+		expect(linkAt(state, doc.indexOf('Other'))).toBe('Other note.md')
+	})
+
+	it('keeps ordinary Markdown rules and Setext headings outside front matter', () => {
+		for (const doc of ['---\n# Heading', '# Heading\n\n---\nSection\n---']) {
+			const state = EditorState.create({ doc, extensions: markdownEditorHighlighting() })
+			expect(syntaxTree(state).toString()).toContain('HorizontalRule')
+			expect(syntaxTree(state).toString()).not.toContain('Frontmatter')
+		}
+		expect(highlights('# Heading\n\nSection\n---')).toContainEqual({ text: 'Section\n', classes: markdownHighlightStyle.style([tags.heading2]) })
+	})
+
+	it('updates the parse when the closing delimiter is added or removed', () => {
+		const doc = '---\nauthor: "Patrizio"\n'
+		const state = EditorState.create({ doc, extensions: markdownEditorHighlighting() })
+		expect(syntaxTree(state).toString()).toContain('HorizontalRule')
+		const closed = state.update({ changes: { from: doc.length, insert: '---' } }).state
+		expect(syntaxTree(closed).toString()).toContain('Frontmatter')
+		const reopened = closed.update({ changes: { from: doc.length, to: closed.doc.length } }).state
+		expect(syntaxTree(reopened).toString()).not.toContain('Frontmatter')
 	})
 
 	it('retains headings and inline formatting while leaving ordinary text unstyled', () => {
