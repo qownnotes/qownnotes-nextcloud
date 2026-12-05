@@ -1,5 +1,9 @@
 # QOwnNotes for Nextcloud Changelog
 
+## Unreleased
+
+- Hide YAML front matter from the note preview.
+
 ## 26.12.0
 
 - Highlight YAML front matter in the note editor instead of treating metadata as Markdown headings.

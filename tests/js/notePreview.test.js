@@ -47,12 +47,14 @@ describe('live note preview', () => {
 		expect(container.querySelector('strong').textContent).toBe('Typed text')
 	})
 
-	it('shares task changes with the editor draft', async () => {
-		const content = ref('- [ ] task')
+	it('shares task changes with the editor draft without changing front matter', async () => {
+		const frontMatter = '---\r\nitems:\r\n  - [ ] metadata\r\n---\r\n'
+		const content = ref(`${frontMatter}- [ ] task`)
 		mountPreview(content)
+		expect(container.querySelectorAll('input')).toHaveLength(1)
 		container.querySelector('input').click()
 		await nextTick()
-		expect(content.value).toBe('- [x] task')
+		expect(content.value).toBe(`${frontMatter}- [x] task`)
 		expect(container.querySelector('input').checked).toBe(true)
 	})
 })

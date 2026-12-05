@@ -12,6 +12,7 @@ import { attachmentUrl, isRelativeLink } from './mediaLinks.js'
 
 const TASK_PATTERN = /^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\])/u
 const FENCE_PATTERN = /^\s*(`{3,}|~{3,})/u
+const FRONTMATTER_PATTERN = /^---(?:\r\n?|\n)(?:[\s\S]*?[\r\n])?---(?:\r\n?|\n|$)/u
 
 // Languages of code blocks of the running render whose parser still has to be loaded
 let pendingLanguages = new Set()
@@ -29,6 +30,11 @@ const markdownIt = new MarkdownIt({
 		return html ?? ''
 	},
 }).use(taskLists, { enabled: true, label: true })
+
+// Hide a closed front matter block while keeping the original source line numbers.
+markdownIt.core.ruler.after('normalize', 'front_matter', (state) => {
+	state.src = state.src.replace(FRONTMATTER_PATTERN, (block) => block.replace(/[^\n]/gu, ''))
+})
 
 // Links like <Journal.md> are links to files of the note folder, like in QOwnNotes Desktop
 markdownIt.inline.ruler.before('html_inline', 'angle_link', (state, silent) => {
@@ -110,7 +116,7 @@ export function renderMarkdown(content, { apiBase, noteId, onCodeLanguagesLoaded
 }
 
 /**
- * The headings of the note text, without the ones in code blocks
+ * The headings of the note text, excluding front matter and code blocks
  *
  * @param {string} content the note text
  * @return {Array<{level: number, text: string, line: number}>} line is 0-based
@@ -127,18 +133,19 @@ export function noteHeadings(content) {
 }
 
 /**
- * Toggles the checkbox of the n-th task list item of the note text; tasks in code blocks are skipped,
- * like markdown-it does
+ * Toggles the checkbox of the n-th task list item of the note text, skipping front matter and code blocks
  *
  * @param {string} content the note text
  * @param {number} index index of the task, in the order of the rendered checkboxes
  * @return {string} the changed text, or the unchanged text if there is no such task
  */
 export function toggleTask(content, index) {
-	const lines = content.split('\n')
+	const bodyStart = content.match(FRONTMATTER_PATTERN)?.[0].length ?? 0
+	// Keep the original line endings when writing the updated body back.
+	const lines = content.slice(bodyStart).split(/(\r\n?|\n)/u)
 	let fence = null
 	let count = 0
-	for (let i = 0; i < lines.length; i++) {
+	for (let i = 0; i < lines.length; i += 2) {
 		const fenceMatch = lines[i].match(FENCE_PATTERN)
 		if (fenceMatch) {
 			if (fence === null) {
@@ -153,7 +160,7 @@ export function toggleTask(content, index) {
 		}
 		if (count === index) {
 			lines[i] = lines[i].replace(TASK_PATTERN, (match, start, mark, end) => start + (mark === ' ' ? 'x' : ' ') + end)
-			return lines.join('\n')
+			return content.slice(0, bodyStart) + lines.join('')
 		}
 		count++
 	}

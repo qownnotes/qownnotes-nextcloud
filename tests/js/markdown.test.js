@@ -6,7 +6,7 @@
 import { languages } from '@codemirror/language-data'
 import { getRequestToken } from '@nextcloud/auth'
 import { describe, expect, it, vi } from 'vitest'
-import { renderMarkdown, toggleTask } from '../../src/utils/markdown.js'
+import { noteHeadings, renderMarkdown, toggleTask } from '../../src/utils/markdown.js'
 import { attachmentUrl, isRelativeLink, resolveRelativePath } from '../../src/utils/mediaLinks.js'
 
 const options = { apiBase: '/apps/qownnotes/api/v1', noteId: 42 }
@@ -14,6 +14,29 @@ const options = { apiBase: '/apps/qownnotes/api/v1', noteId: 42 }
 vi.mock('@nextcloud/auth', () => ({ getRequestToken: vi.fn(() => 'token+/=') }))
 
 describe('markdown', () => {
+	it.each(['\n', '\r\n', '\r'])('hides leading front matter and preserves source lines with %j endings', (eol) => {
+		const content = ['---', 'author: "Patrizio"', '# Metadata comment', '---', '# World of Warcraft Forever', '---', '## Todo'].join(eol)
+		const html = renderMarkdown(content, options)
+		expect(html).not.toContain('Patrizio')
+		expect(html).not.toContain('Metadata comment')
+		expect(html.match(/<hr\b/gu)).toHaveLength(1)
+		expect(html).toContain('<h1 data-source-line="4">World of Warcraft Forever</h1>')
+		expect(noteHeadings(content)).toEqual([
+			{ level: 1, text: 'World of Warcraft Forever', line: 4 },
+			{ level: 2, text: 'Todo', line: 6 },
+		])
+	})
+
+	it('hides empty or metadata-only front matter', () => {
+		expect(renderMarkdown('---\n---', options)).toBe('')
+		expect(renderMarkdown('---\nauthor: Patrizio\n---', options)).toBe('')
+	})
+
+	it('keeps ordinary Markdown rules and Setext headings outside closed front matter', () => {
+		expect(renderMarkdown('---\n# Note', options)).toContain('<hr data-source-line="0">')
+		expect(renderMarkdown('# Note\n\n---\nHeading\n---', options)).toContain('<h2 data-source-line="3">Heading</h2>')
+	})
+
 	it('serves relative media links with the attachment API', () => {
 		const html = renderMarkdown('![x](../media/a%20b.png)\n\n[pdf](../attachments/c.pdf) [web](https://example.com)', options)
 		expect(html).toContain('src="/apps/qownnotes/api/v1/attachment/42?path=..%2Fmedia%2Fa%2520b.png&amp;requesttoken=token%2B%2F%3D"')
