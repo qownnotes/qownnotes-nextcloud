@@ -12,8 +12,8 @@ const DEFAULT_LOCAL_SETTINGS = {
 	// Show the notes of the subfolders of the selected folder too
 	showSubfolderNotes: true,
 	sortOrder: 'modified',
-	preview: false,
-	sideBySidePreview: false,
+	preview: true,
+	sideBySidePreview: true,
 	renderLatexMath: true,
 	noteEmbeds: true,
 	tagFilterMode: 'or',

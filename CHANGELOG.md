@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show the live preview beside the editor by default, while keeping saved browser preferences.
 - Render inline `$…$` and display `$$…$$` LaTeX math locally in the note preview, and highlight math syntax in the editor
   ([QOwnNotes #529](https://github.com/pbek/QOwnNotes/issues/529)).
 - Embed read-only previews of other notes or their heading sections with `![[Note]]` and `![[Note#Heading]]`, or use

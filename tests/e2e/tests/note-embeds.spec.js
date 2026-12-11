@@ -49,7 +49,6 @@ test('inserts a note section, previews it read-only, and opens the sources of it
 		await expect(editor.locator('.cm-activeLine')).toHaveText('## Next *steps*')
 		await page.goBack()
 
-		await page.getByRole('button', { name: 'Preview', exact: true }).click()
 		const embed = page.locator('.note-preview .note-embed')
 		await expect(embed.getByRole('heading', { name: 'Next steps' })).toBeVisible()
 		await expect(embed.getByRole('checkbox')).toBeDisabled()
@@ -86,7 +85,6 @@ test('marks missing embeds and remembers disabling embeds in this browser', asyn
 		await page.reload()
 		await expect(page.locator('.cm-content')).toContainText(missing)
 		await expect(page.locator('.cm-qn-embed')).toHaveCount(0)
-		await page.getByRole('button', { name: 'Preview', exact: true }).click()
 		await expect(page.locator('.note-preview')).toContainText(missing)
 		await expect(page.locator('.note-preview .note-embed')).toHaveCount(0)
 	} finally {

@@ -16,7 +16,6 @@ test('renders LaTeX with local fonts and remembers showing the source instead', 
 		await page.goto(`${APP_PATH}/note/${note.id}`)
 		const command = page.locator('.cm-content span').getByText('\\frac', { exact: true })
 		await expect(command).toBeVisible()
-		await page.getByRole('button', { name: 'Preview', exact: true }).click()
 		const preview = page.locator('.note-preview')
 		await expect(preview.locator('.katex')).toHaveCount(2)
 		await expect(preview.locator('.katex-display .katex-html')).toBeVisible()

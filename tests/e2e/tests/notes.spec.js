@@ -131,27 +131,20 @@ test('the preview renders tasks that can be checked', async ({ page }) => {
 	const note = await api.post('notes', { title: uniqueName('E2E preview'), content: '# Tasks\n\n- [ ] first\n- [ ] second\n' })
 
 	await page.goto(`${APP_PATH}/note/${note.id}`)
-	await page.getByRole('button', { name: 'Preview' }).click()
 	const preview = page.locator('.note-preview')
 	await expect(preview.locator('h1')).toHaveText('Tasks')
 	await preview.locator('input.task-list-item-checkbox').nth(1).click()
 
 	await expect.poll(async () => (await api.get(`notes/${note.id}`)).content).toBe('# Tasks\n\n- [ ] first\n- [x] second\n')
-	await page.getByRole('button', { name: 'Preview' }).click()
 	await expect(page.locator('.cm-content')).toContainText('- [x] second')
 	await api.delete(`notes/${note.id}`)
 })
 
-test('the live preview appears beside the editor and remembers its layout', async ({ page }) => {
+test('the live preview appears beside the editor by default and remembers its visibility', async ({ page }) => {
 	const note = await api.post('notes', { title: uniqueName('E2E live preview'), content: '# Live preview\n\n- [ ] task\n' })
 	try {
 		await page.setViewportSize({ width: 1600, height: 900 })
 		await page.goto(`${APP_PATH}/note/${note.id}`)
-		await navigationEntry(page, 'Settings').click()
-		const settings = page.getByRole('dialog', { name: 'QOwnNotes settings' })
-		await settings.getByText('Show preview beside the editor', { exact: true }).click()
-		await settings.getByRole('button', { name: 'Save', exact: true }).click()
-		await expect(settings).not.toBeVisible()
 
 		const editor = page.locator('.cm-content')
 		const preview = page.locator('.note-preview')
@@ -182,8 +175,9 @@ test('the live preview appears beside the editor and remembers its layout', asyn
 		await expect.poll(async () => (await api.get(`notes/${note.id}`)).content).toContain('**Instant draft**')
 
 		await page.getByRole('button', { name: 'Preview', exact: true }).click()
-		await expect(preview).toHaveCount(0)
+		await page.reload()
 		await expect(editor).toBeVisible()
+		await expect(preview).toHaveCount(0)
 		await page.getByRole('button', { name: 'Preview', exact: true }).click()
 		await page.reload()
 		await expect(editor).toBeVisible()
@@ -208,6 +202,7 @@ test('an uploaded image loads in preview without logging out the session', async
 	try {
 		await page.goto(`${APP_PATH}/note/${note.id}`)
 		await expect(page.locator('.cm-content')).toContainText('# Image')
+		const imageResponse = page.waitForResponse((response) => response.url().includes(`/attachment/${note.id}?`))
 		await page.locator('.note-editor input[type="file"]').setInputFiles({
 			name: `${uniqueName('E2E image')}.png`,
 			mimeType: 'image/png',
@@ -216,8 +211,6 @@ test('an uploaded image loads in preview without logging out the session', async
 		await expect.poll(async () => (await api.get(`notes/${note.id}`)).content).toContain('](media/')
 		filename = (await api.get(`notes/${note.id}`)).content.match(/\]\((media\/[^)]+)\)/u)[1]
 
-		const imageResponse = page.waitForResponse((response) => response.url().includes(`/attachment/${note.id}?`))
-		await page.getByRole('button', { name: 'Preview' }).click()
 		expect((await imageResponse).status()).toBe(200)
 		const image = page.locator('.note-preview img')
 		await expect(image).toHaveCount(1)

@@ -217,14 +217,8 @@ async function openDemoNote(page, title) {
  */
 async function openLivePreview(page, title) {
 	await openDemoNote(page, title)
-	await navigationEntry(page, 'Settings').click()
-	const settings = page.getByRole('dialog', { name: 'QOwnNotes settings' })
-	await settings.getByText('Show preview beside the editor', { exact: true }).click()
-	await settings.getByRole('button', { name: 'Save', exact: true }).click()
-	await expect(settings).toBeHidden()
 	await expect(page.locator('.note-editor__body--split .cm-content')).toBeVisible()
 	await expect(page.locator('.note-editor__body--split .note-preview h1')).toHaveText(title)
-	await expect(page.getByText('Settings saved', { exact: true })).toBeHidden()
 }
 
 /**
@@ -255,13 +249,21 @@ test.beforeEach(async ({ page }) => {
 
 test('editor', async ({ page }) => {
 	await openDemoNote(page, WELCOME_TITLE)
+	await page.getByRole('button', { name: 'Preview', exact: true }).click()
 	await expect(page.locator('.cm-content')).toContainText('Tag a few notes')
+	await expect(page.locator('.note-preview')).toHaveCount(0)
 	await screenshot(page, 'editor')
 })
 
 test('preview', async ({ page }) => {
 	await openDemoNote(page, WELCOME_TITLE)
-	await page.getByRole('button', { name: 'Preview', exact: true }).click()
+	await navigationEntry(page, 'Settings').click()
+	const settings = page.getByRole('dialog', { name: 'QOwnNotes settings' })
+	await settings.getByText('Show preview beside the editor', { exact: true }).click()
+	await settings.getByRole('button', { name: 'Save', exact: true }).click()
+	await expect(settings).toBeHidden()
+	await expect(page.getByText('Settings saved', { exact: true })).toBeHidden()
+	await expect(page.locator('.cm-content')).toHaveCount(0)
 	await expect(page.locator('.note-preview h1')).toHaveText(WELCOME_TITLE)
 	await screenshot(page, 'preview')
 })

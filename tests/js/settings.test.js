@@ -15,24 +15,29 @@ describe('browser settings', () => {
 		setActivePinia(createPinia())
 	})
 
-	it('keeps the existing editor-only layout by default', () => {
+	it('shows the preview beside the editor by default', () => {
 		const settings = useSettingsStore()
-		expect(settings.local.preview).toBe(false)
-		expect(settings.local.sideBySidePreview).toBe(false)
+		expect(settings.local.preview).toBe(true)
+		expect(settings.local.sideBySidePreview).toBe(true)
 	})
 
 	it('adds the split preview preference to existing browser settings', () => {
-		window.localStorage.setItem('qownnotes-web-settings', JSON.stringify({ preview: true, sortOrder: 'title' }))
+		window.localStorage.setItem('qownnotes-web-settings', JSON.stringify({ preview: false, sortOrder: 'title' }))
+		const settings = useSettingsStore()
+		expect(settings.local.preview).toBe(false)
+		expect(settings.local.sortOrder).toBe('title')
+		expect(settings.local.sideBySidePreview).toBe(true)
+	})
+
+	it('preserves a saved preference to use the preview on its own', () => {
+		window.localStorage.setItem('qownnotes-web-settings', JSON.stringify({ preview: true, sideBySidePreview: false }))
 		const settings = useSettingsStore()
 		expect(settings.local.preview).toBe(true)
-		expect(settings.local.sortOrder).toBe('title')
 		expect(settings.local.sideBySidePreview).toBe(false)
 	})
 
 	it('remembers the split layout independently of preview visibility', () => {
 		const settings = useSettingsStore()
-		settings.setLocal('sideBySidePreview', true)
-		settings.setLocal('preview', true)
 		settings.setLocal('preview', false)
 		setActivePinia(createPinia())
 		expect(useSettingsStore().local.sideBySidePreview).toBe(true)

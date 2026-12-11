@@ -69,9 +69,9 @@ Links to other files, like `[Audio recording](attachments/audio.m4a)`, and web p
 
 ## Live preview
 
-In **QOwnNotes settings → Editor**, enable **Show preview beside the editor** and save.
-The Markdown preview appears on the right and updates as you type, without waiting for autosave.
-Use the **Preview** button to hide or show it. On narrow screens, the preview appears below the editor.
+The Markdown preview appears beside the editor by default and updates as you type, without waiting for autosave.
+On narrow screens, it appears below the editor. Use the **Preview** button to hide or show it.
+To switch between the editor and a full-width preview instead, turn off **Show preview beside the editor** in **QOwnNotes settings → Editor**.
 The editor and the preview scroll together like in QOwnNotes Desktop, and switching between them keeps the position.
 This preference is remembered in the current browser only.
 
