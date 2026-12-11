@@ -29,18 +29,18 @@ let
 
   src = ../../.;
 
-  # Frontend bundle (js/), built from the git-tracked sources
+  # Frontend bundle, built from the git-tracked sources
   # Update npmDepsHash after changes of package-lock.json with:
   # nix run github:NixOS/nixpkgs/nixos-26.05#prefetch-npm-deps -- package-lock.json
   qownnotesFrontend = pkgs26_05.buildNpmPackage {
     pname = "qownnotes-frontend";
     version = "0.0.0";
     inherit src;
-    npmDepsHash = "sha256-56xJ5aPjzX5PAnDu1j9OTdkZUZubSKd49qZJlQJrXo0=";
+    npmDepsHash = "sha256-CNOt1Fgd6Hn9eWyednpEPXdFC4n7uAodYG6MNFjwI9U=";
     installPhase = ''
       runHook preInstall
       mkdir -p $out
-      cp -r js $out/
+      cp -r css js $out/
       runHook postInstall
     '';
   };
@@ -52,11 +52,11 @@ let
   qownnotesApp = pkgs26_05.runCommand "qownnotes-app" { inherit src; } ''
     mkdir -p $out
     for file in ${lib.escapeShellArgs releaseFiles}; do
-      if [ -e "$src/$file" ] && [ "$file" != js ]; then
+      if [ -e "$src/$file" ] && [ "$file" != css ] && [ "$file" != js ]; then
         cp -r "$src/$file" $out/
       fi
     done
-    cp -r ${qownnotesFrontend}/js $out/js
+    cp -r ${qownnotesFrontend}/{css,js} $out/
   '';
 
   mkNode = version: pkg: {

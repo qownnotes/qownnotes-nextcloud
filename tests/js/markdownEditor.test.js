@@ -11,6 +11,7 @@ import { highlightTree, tags } from '@lezer/highlight'
 import { describe, expect, it } from 'vitest'
 import { codeHighlighter } from '../../src/utils/codeHighlighting.js'
 import { linkAt, markdownEditorHighlighting, markdownHighlightStyle } from '../../src/utils/markdownEditor.js'
+import { mathCommand, mathNumber, mathOperator } from '../../src/utils/markdownEditorMath.js'
 
 /**
  * Returns highlighted text and classes from the actual editor parser.
@@ -40,6 +41,22 @@ describe('Markdown editor highlighting', () => {
 		expect(spans).toContainEqual({ text: '\\*', classes: markdownHighlightStyle.style([tags.escape]) })
 		expect(spans).toContainEqual({ text: '&amp;', classes: markdownHighlightStyle.style([tags.character]) })
 		expect(highlights('<!-- comment -->', codeHighlighter)).toContainEqual({ text: '<!-- comment -->', classes: 'qn-code-comment' })
+	})
+
+	it('highlights commands, numbers and operators inside inline and display math', () => {
+		const spans = highlights('Inline $x_i^2$.\n\n$$\n\\frac{1}{2} + 3.5\n$$')
+		expect(spans).toContainEqual({ text: '\\frac', classes: markdownHighlightStyle.style([mathCommand]) })
+		expect(spans).toContainEqual({ text: '3.5', classes: markdownHighlightStyle.style([mathNumber]) })
+		expect(spans).toContainEqual({ text: '^', classes: markdownHighlightStyle.style([mathOperator]) })
+		for (const delimiter of ['$', '$$']) {
+			expect(spans.filter(({ text }) => text === delimiter)).toHaveLength(2)
+		}
+	})
+
+	it('does not treat code, currency, front matter or escaped dollars as math', () => {
+		const doc = '---\ntitle: $metadata$\n---\n\nPay $5 or $10. `$x$` and \\$y\\$. $$$z$$$.\n\n```\n$$a$$\n```\n\n    $b$'
+		const state = EditorState.create({ doc, extensions: markdownEditorHighlighting() })
+		expect(syntaxTree(state).toString()).not.toContain('MathSpan')
 	})
 
 	it.each(['', '---\nauthor: "Patrizio"\n---\n'])('highlights fenced JavaScript using the language alias (front matter: %j)', async (prefix) => {

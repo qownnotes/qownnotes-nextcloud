@@ -72,7 +72,7 @@ def check_release(
             raise ValueError(f"Invalid or duplicate release-files.txt entry: {line!r}")
         entries.append(line)
         path = root / line
-        if line == "js" and not built:
+        if line in {"css", "js"} and not built:
             continue
         if not path.exists():
             raise ValueError(f"Missing release input: {line}")

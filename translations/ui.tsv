@@ -1,6 +1,7 @@
 en	de	zh_CN	ru	it	pt_BR	pl	fr	es
 Insert note embed	Notizeinbettung einfügen	插入笔记嵌入	Вставить встраиваемую заметку	Inserisci una nota incorporata	Inserir nota incorporada	Wstaw osadzenie notatki	Insérer une note intégrée	Insertar nota incrustada
 Enable note embeds	Notizeinbettungen aktivieren	启用笔记嵌入	Разрешить встраивание заметок	Abilita l’incorporamento delle note	Ativar incorporação de notas	Włącz osadzanie notatek	Activer l’intégration de notes	Activar la incrustación de notas
+Render LaTeX math in the preview	LaTeX-Formeln in der Vorschau anzeigen	在预览中渲染 LaTeX 公式	Отображать формулы LaTeX в предпросмотре	Mostra le formule LaTeX nell’anteprima	Exibir fórmulas LaTeX na pré-visualização	Wyświetlaj wzory LaTeX w podglądzie	Afficher les formules LaTeX dans l’aperçu	Mostrar fórmulas LaTeX en la vista previa
 Section to embed	Einzubettender Abschnitt	要嵌入的章节	Раздел для встраивания	Sezione da incorporare	Seção a incorporar	Sekcja do osadzenia	Section à intégrer	Sección que se incrustará
 Entire note	Ganze Notiz	整篇笔记	Вся заметка	Intera nota	Nota inteira	Cała notatka	Note entière	Nota completa
 This note cannot be embedded.	Diese Notiz kann nicht eingebettet werden.	无法嵌入此笔记。	Эту заметку нельзя встроить.	Questa nota non può essere incorporata.	Esta nota não pode ser incorporada.	Nie można osadzić tej notatki.	Cette note ne peut pas être intégrée.	No se puede incrustar esta nota.

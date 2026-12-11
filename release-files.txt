@@ -1,6 +1,7 @@
 # Files and folders of the signed/unsigned archives and the app in the VM test.
 # Add new runtime files and folders here; everything else (sources, tests, tooling) is left out.
 appinfo
+css
 img
 js
 lib

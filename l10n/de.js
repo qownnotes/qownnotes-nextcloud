@@ -141,6 +141,7 @@ OC.L10N.register(
     "Rename note": "Notiz umbenennen",
     "Rename subfolder": "Unterordner umbenennen",
     "Rename tag": "Schlagwort umbenennen",
+    "Render LaTeX math in the preview": "LaTeX-Formeln in der Vorschau anzeigen",
     "Replace": "Ersetzen",
     "Replace all": "Alle ersetzen",
     "Replace all matches": "Alle Treffer ersetzen",

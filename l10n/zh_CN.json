@@ -139,6 +139,7 @@
         "Rename note": "重命名笔记",
         "Rename subfolder": "重命名子文件夹",
         "Rename tag": "重命名标签",
+        "Render LaTeX math in the preview": "在预览中渲染 LaTeX 公式",
         "Replace": "替换",
         "Replace all": "全部替换",
         "Replace all matches": "替换所有匹配项",

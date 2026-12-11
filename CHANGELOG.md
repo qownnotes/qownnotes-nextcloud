@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Render inline `$…$` and display `$$…$$` LaTeX math locally in the note preview, and highlight math syntax in the editor
+  ([QOwnNotes #529](https://github.com/pbek/QOwnNotes/issues/529)).
 - Embed read-only previews of other notes or their heading sections with `![[Note]]` and `![[Note#Heading]]`, or use
   **Insert note embed** in the note actions. Open the source from the preview or with Ctrl-click in the editor
   ([QOwnNotes #3886](https://github.com/pbek/QOwnNotes/issues/3886)).

@@ -141,6 +141,7 @@ OC.L10N.register(
     "Rename note": "Переименовать заметку",
     "Rename subfolder": "Переименовать подпапку",
     "Rename tag": "Переименовать метку",
+    "Render LaTeX math in the preview": "Отображать формулы LaTeX в предпросмотре",
     "Replace": "Заменить",
     "Replace all": "Заменить всё",
     "Replace all matches": "Заменить все совпадения",

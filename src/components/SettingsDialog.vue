@@ -115,6 +115,9 @@
 			<p class="settings-hint">
 				{{ t('qownnotes', 'The preview updates as you type. This setting is saved in this browser only.') }}
 			</p>
+			<NcCheckboxRadioSwitch v-model="renderLatexMath" type="switch">
+				{{ t('qownnotes', 'Render LaTeX math in the preview') }}
+			</NcCheckboxRadioSwitch>
 			<NcCheckboxRadioSwitch v-model="noteEmbeds" type="switch">
 				{{ t('qownnotes', 'Enable note embeds') }}
 			</NcCheckboxRadioSwitch>
@@ -195,6 +198,7 @@ export default {
 			DEFAULT_NOTES_PATH,
 			form: {},
 			sideBySidePreview: false,
+			renderLatexMath: true,
 			noteEmbeds: true,
 			saving: false,
 			candidates: [],
@@ -230,6 +234,7 @@ export default {
 				if (open) {
 					this.form = { ...this.settingsStore.server }
 					this.sideBySidePreview = this.settingsStore.local.sideBySidePreview
+					this.renderLatexMath = this.settingsStore.local.renderLatexMath
 					this.noteEmbeds = this.settingsStore.local.noteEmbeds
 					this.loadCandidates()
 				}
@@ -311,6 +316,7 @@ export default {
 					this.settingsStore.setLocal('preview', true)
 				}
 				this.settingsStore.setLocal('sideBySidePreview', this.sideBySidePreview)
+				this.settingsStore.setLocal('renderLatexMath', this.renderLatexMath)
 				this.settingsStore.setLocal('noteEmbeds', this.noteEmbeds)
 				showSuccess(t('qownnotes', 'Settings saved'))
 				this.$emit('update:open', false)

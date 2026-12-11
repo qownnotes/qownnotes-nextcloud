@@ -44,6 +44,7 @@
     "@nextcloud/router": "^3.2.0",
     "@nextcloud/vue": "^9.13.1",
     "dompurify": "^3.4.16",
+    "katex": "^0.19.1",
     "markdown-it": "^15.0.2",
     "markdown-it-task-lists": "^2.1.1",
     "pinia": "^3.0.4",

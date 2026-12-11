@@ -14,8 +14,14 @@ export default createAppConfig(
 		files: join(import.meta.dirname, 'src', 'files.js'),
 	},
 	{
-		inlineCSS: true,
+		inlineCSS: {
+			cssAssetsFilterFunction: ({ fileName }) => !fileName.startsWith('css/katex.min-'),
+		},
 		config: {
+			build: {
+				// Keep KaTeX fonts same-origin, including small fonts that Vite would make data URLs.
+				assetsInlineLimit: (filePath) => /[/\\]katex[/\\]dist[/\\]fonts[/\\]/u.test(filePath) ? false : undefined,
+			},
 			test: {
 				environment: 'jsdom',
 				include: ['tests/js/**/*.test.js'],

@@ -141,6 +141,7 @@ OC.L10N.register(
     "Rename note": "Renomear nota",
     "Rename subfolder": "Renomear subpasta",
     "Rename tag": "Renomear etiqueta",
+    "Render LaTeX math in the preview": "Exibir fórmulas LaTeX na pré-visualização",
     "Replace": "Substituir",
     "Replace all": "Substituir tudo",
     "Replace all matches": "Substituir todas as ocorrências",

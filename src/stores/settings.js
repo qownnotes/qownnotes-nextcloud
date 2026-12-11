@@ -14,6 +14,7 @@ const DEFAULT_LOCAL_SETTINGS = {
 	sortOrder: 'modified',
 	preview: false,
 	sideBySidePreview: false,
+	renderLatexMath: true,
 	noteEmbeds: true,
 	tagFilterMode: 'or',
 	includeChildTags: true,

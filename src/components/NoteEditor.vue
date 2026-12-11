@@ -135,6 +135,7 @@
 				:category="note.category ?? ''"
 				:resolveEmbed="resolveEmbed"
 				:noteHref="noteHref"
+				:showLatexSource="!settingsStore.local.renderLatexMath"
 				@toggleTask="onToggleTask"
 				@scroll="onPreviewScroll"
 				@rendered="onPreviewRendered"

@@ -141,6 +141,7 @@ OC.L10N.register(
     "Rename note": "Zmień nazwę notatki",
     "Rename subfolder": "Zmień nazwę podfolderu",
     "Rename tag": "Zmień nazwę znacznika",
+    "Render LaTeX math in the preview": "Wyświetlaj wzory LaTeX w podglądzie",
     "Replace": "Zastąp",
     "Replace all": "Zastąp wszystkie",
     "Replace all matches": "Zastąp wszystkie dopasowania",

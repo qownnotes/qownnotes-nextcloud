@@ -19,6 +19,14 @@ import { renderMarkdown } from '../utils/markdown.js'
 import { parseLink } from '../utils/noteLinks.js'
 import { lineOfPreviewOffset, previewAnchors, previewOffsetOfLine } from '../utils/scrollSync.js'
 
+import katexStyles from 'katex/dist/katex.min.css?url'
+
+// Keep the stylesheet external so font URLs resolve relative to the app's CSS, not the note URL.
+const mathStylesheet = document.createElement('link')
+mathStylesheet.rel = 'stylesheet'
+mathStylesheet.href = katexStyles
+document.head.append(mathStylesheet)
+
 export default {
 	name: 'NotePreview',
 
@@ -52,6 +60,11 @@ export default {
 			type: Function,
 			default: null,
 		},
+
+		showLatexSource: {
+			type: Boolean,
+			default: false,
+		},
 	},
 
 	emits: ['toggleTask', 'scroll', 'rendered', 'openLink', 'openNote'],
@@ -73,6 +86,7 @@ export default {
 				category: this.category,
 				resolveEmbed: this.resolveEmbed,
 				noteHref: this.noteHref,
+				renderLatexMath: !this.showLatexSource,
 				onCodeLanguagesLoaded: () => {
 					this.codeLanguagesLoaded++
 				},
@@ -246,6 +260,15 @@ export default {
 
 .note-preview :deep(img) {
 	max-width: 100%;
+}
+
+.note-preview :deep(.katex-display) {
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+
+.note-preview :deep(.qn-math-source) {
+	white-space: pre-wrap;
 }
 
 .note-preview :deep(code),

@@ -11,6 +11,7 @@ import { Decoration, EditorView, ViewPlugin } from '@codemirror/view'
 import { tagHighlighter, tags } from '@lezer/highlight'
 import { findAngleLinks } from './angleLinks.js'
 import { codeHighlighter } from './codeHighlighting.js'
+import { markdownEditorMath, mathCommand, mathNumber, mathOperator } from './markdownEditorMath.js'
 import { withFrontmatter } from './markdownFrontmatter.js'
 import { parseNoteEmbedLine } from './noteEmbeds.js'
 
@@ -29,6 +30,8 @@ export const markdownHighlightStyle = HighlightStyle.define([
 	{ tag: [tags.processingInstruction, tags.contentSeparator], color: 'var(--color-primary-element)' },
 	{ tag: [tags.labelName, tags.atom, tags.meta], color: 'var(--color-primary-element)' },
 	{ tag: [tags.escape, tags.character], color: 'var(--color-primary-element)' },
+	{ tag: mathCommand, color: 'var(--color-primary-element)', fontWeight: 'bold' },
+	{ tag: [mathNumber, mathOperator], color: 'var(--color-text-maxcontrast)' },
 ])
 
 /**
@@ -85,7 +88,7 @@ const codeBlockPlugin = ViewPlugin.fromClass(class {
 	}
 }, { decorations: (plugin) => plugin.decorations })
 
-const NON_LINK_NODES = new Set(['InlineCode', 'FencedCode', 'CodeBlock', 'HTMLBlock', 'CommentBlock', 'Comment', 'Frontmatter'])
+const NON_LINK_NODES = new Set(['InlineCode', 'FencedCode', 'CodeBlock', 'HTMLBlock', 'CommentBlock', 'Comment', 'Frontmatter', 'MathSpan'])
 const NON_EMBED_NODES = new Set([...NON_LINK_NODES, 'Blockquote', 'ListItem'])
 
 /**
@@ -242,7 +245,7 @@ const angleLinkPlugin = ViewPlugin.fromClass(class {
  */
 export function markdownEditorHighlighting() {
 	return [
-		withFrontmatter(markdown({ base: markdownLanguage, codeLanguages: languages })),
+		withFrontmatter(markdown({ base: markdownLanguage, codeLanguages: languages, extensions: markdownEditorMath })),
 		syntaxHighlighting(markdownHighlightStyle),
 		syntaxHighlighting(codeHighlighter),
 		codeBlockPlugin,

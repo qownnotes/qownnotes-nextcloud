@@ -9,6 +9,7 @@ import MarkdownIt from 'markdown-it'
 import taskLists from 'markdown-it-task-lists'
 import { matchAngleLink } from './angleLinks.js'
 import { highlightCodeToHtml, loadCodeLanguage } from './codeHighlighting.js'
+import { markdownMath } from './markdownMath.js'
 import { attachmentUrl, isRelativeLink } from './mediaLinks.js'
 import { isEncryptedNote, parseNoteEmbedLine } from './noteEmbeds.js'
 
@@ -34,7 +35,7 @@ const markdownIt = new MarkdownIt({
 		// An empty string lets markdown-it escape the code
 		return html ?? ''
 	},
-}).use(taskLists, { enabled: true, label: true })
+}).use(taskLists, { enabled: true, label: true }).use(markdownMath)
 
 // Hide a closed front matter block while keeping the original source line numbers.
 markdownIt.core.ruler.after('normalize', 'front_matter', (state) => {
@@ -114,14 +115,17 @@ markdownIt.core.ruler.push('source_lines', (state) => {
  * @param {string} [options.category] subfolder of the note
  * @param {(category: string, path: string) => object|null} [options.resolveEmbed] finds a wiki-style target when embeds are enabled
  * @param {(id: number, heading: string) => string} [options.noteHref] builds a source note URL
+ * @param {boolean} [options.renderLatexMath] whether to render math instead of showing its source
  * @param {() => void} [options.onCodeLanguagesLoaded] called when the languages of code blocks that could not be
  *   highlighted yet are loaded, so the note can be rendered again
  * @return {string}
  */
-export function renderMarkdown(content, { apiBase, noteId, category = '', resolveEmbed, noteHref, onCodeLanguagesLoaded }) {
+export function renderMarkdown(content, { apiBase, noteId, category = '', resolveEmbed, noteHref, renderLatexMath = true, onCodeLanguagesLoaded }) {
 	pendingLanguages = new Set()
 	let embedCount = 0
 	let remaining = MAX_EMBED_TEXT
+	// Bound typesetting work across the note and all of its embeds.
+	const mathBudget = { remaining: 256 }
 
 	/**
 	 * @param {Array} tokens parsed Markdown
@@ -131,7 +135,7 @@ export function renderMarkdown(content, { apiBase, noteId, category = '', resolv
 	 */
 	function renderNote(tokens, note, ancestors) {
 		const embedded = ancestors.length > 1
-		const env = { slots: [] }
+		const env = { slots: [], renderLatexMath, mathBudget }
 		const html = markdownIt.renderer.render(tokens, markdownIt.options, env)
 		const template = document.createElement('template')
 		template.innerHTML = DOMPurify.sanitize(html, {
@@ -266,7 +270,7 @@ function parsedHeadings(tokens, topLevel) {
 		const token = tokens[index]
 		if (token.type === 'heading_open' && (!topLevel || token.level === 0)) {
 			const inline = tokens[index + 1]
-			const text = inline.children.map((child) => (['text', 'code_inline', 'image'].includes(child.type) ? child.content : '')).join('')
+			const text = inline.children.map((child) => (['text', 'code_inline', 'image', 'latex_math'].includes(child.type) ? child.content : '')).join('')
 			headings.push({ level: Number(token.tag.slice(1)), text, raw: inline.content, line: token.map[0], index })
 		}
 	}

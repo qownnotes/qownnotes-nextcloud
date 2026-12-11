@@ -75,6 +75,13 @@ Use the **Preview** button to hide or show it. On narrow screens, the preview ap
 The editor and the preview scroll together like in QOwnNotes Desktop, and switching between them keeps the position.
 This preference is remembered in the current browser only.
 
+### LaTeX math
+
+Write `$E = mc^2$` for inline math, or put `$$` on separate lines around an equation for display math.
+The preview renders formulas locally without sending them to a remote service, and the editor highlights LaTeX syntax.
+To show the source instead, turn off **Render LaTeX math in the preview** under **QOwnNotes settings → Editor**.
+Unsupported formulas are shown as source.
+
 ### Note embeds
 
 Put `![[Project]]` or `![[Project#Next steps]]` on its own line to show a whole note or a heading and its section in the preview.

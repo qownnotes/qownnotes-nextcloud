@@ -78,6 +78,41 @@ describe('markdown', () => {
 		expect(html).not.toContain('href="javascript:')
 	})
 
+	it('renders inline and multiline display math with accessible MathML and source lines', () => {
+		const html = renderMarkdown('Inline $ x_i^2 < 3 $.\n\n$$\n\\frac{1}{2}\n$$\n\nDone.', options)
+		expect(html.match(/class="katex"/gu)).toHaveLength(2)
+		expect(html).toContain('<p data-source-line="2"><span class="katex-display">')
+		expect(html).toContain('<math')
+		expect(html).toContain('<mfrac>')
+		expect(html).toContain('<p data-source-line="6">Done.</p>')
+	})
+
+	it('leaves currency, code, escaped delimiters and unclosed math as text', () => {
+		const html = renderMarkdown('Pay $5 or $10. `code $x$` and \\$a\\$. $$$b$$$ and $unclosed.\n\n```\n$$x$$\n```\n\n    $y$', options)
+		expect(html).not.toContain('class="katex')
+		expect(html).toContain('Pay $5 or $10.')
+		expect(html).toContain('<code>code $x$</code> and $a$. $$$b$$$ and $unclosed.')
+		expect(html).toContain('<code data-source-line="2">$$x$$\n</code>')
+		expect(html).toContain('<code>$y$\n</code>')
+	})
+
+	it('preserves escaped dollars inside math and falls back to source for unsupported commands', () => {
+		const html = renderMarkdown('$x+\\$5$ $\\unknown{<b>}$', options)
+		expect(html.match(/class="katex"/gu)).toHaveLength(1)
+		expect(html).toContain('$\\unknown{&lt;b&gt;}$')
+		expect(renderMarkdown('$\\includegraphics{https://example.com/image.png}$', options)).not.toContain('<img')
+	})
+
+	it('preserves formula source in headings and when rendering is switched off', () => {
+		const content = '# Equation $x_i$\n\n$$\\frac{1}{2}$$'
+		expect(noteHeadings(content)).toEqual([{ level: 1, text: 'Equation $x_i$', line: 0 }])
+		const html = renderMarkdown(content, { ...options, renderLatexMath: false })
+		expect(html).toContain('<h1 data-source-line="0">Equation $x_i$</h1>')
+		expect(html).toContain('$$\\frac{1}{2}$$')
+		expect(html).not.toContain('class="katex')
+		expect(renderMarkdown('![Equation $x_i$](image.png)', options)).toContain('alt="Equation $x_i$"')
+	})
+
 	it('highlights code blocks once their language is loaded', async () => {
 		const content = '```python\ndef answer():\n    return 42  # comment\n```\n\n```unknown\n<b>\n```'
 		const loaded = vi.fn()
