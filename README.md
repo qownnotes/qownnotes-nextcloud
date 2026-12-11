@@ -82,6 +82,8 @@ The preview renders formulas locally without sending them to a remote service, a
 To show the source instead, turn off **Render LaTeX math in the preview** under **QOwnNotes settings → Editor**.
 Unsupported formulas are shown as source.
 
+![LaTeX syntax highlighting in the editor alongside rendered inline and display equations](docs/screenshots/latex-math.png)
+
 ### Note embeds
 
 Put `![[Project]]` or `![[Project#Next steps]]` on its own line to show a whole note or a heading and its section in the preview.
@@ -94,6 +96,8 @@ Click the source link in the preview or **Ctrl-click** (**Cmd-click** on macOS) 
 at the specified heading. Hold **Shift** as well in the editor to open it in a new browser tab.
 
 Embeds are on by default. To disable them in this browser, turn off **Enable note embeds** under **QOwnNotes settings → Editor**.
+
+![A weekly update with note embed markup in the editor and a checklist from another note in the preview](docs/screenshots/note-embeds.png)
 
 ## Bookmarks
 

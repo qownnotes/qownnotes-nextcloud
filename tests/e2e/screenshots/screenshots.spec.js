@@ -15,6 +15,9 @@ const SCREENSHOT_DIR = fileURLToPath(new URL('../../../docs/screenshots/', impor
 
 const HOUR = 60 * 60
 const WELCOME_TITLE = 'Welcome to QOwnNotes'
+const MATH_TITLE = 'Quadratic formula'
+const EMBED_TITLE = 'Weekly project update'
+const EMBED_MARKUP = '![[Website relaunch#Milestones]]'
 
 const NOTES = [
 	{
@@ -90,6 +93,43 @@ QOwnNotes is a **plain-text file notepad** with Markdown support and todo list m
 		tags: [['Private']],
 		content: '# Shopping list\n\n- [ ] Bread\n- [ ] Coffee\n- [ ] Apples\n',
 	},
+	{
+		title: MATH_TITLE,
+		category: 'Private',
+		age: 34 * HOUR,
+		tags: [['Private']],
+		content: String.raw`# ${MATH_TITLE}
+
+For $ax^2 + bx + c = 0$ with $a \ne 0$,
+the solutions are:
+
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+
+## The discriminant
+
+- $b^2 - 4ac > 0$: two real roots
+- $b^2 - 4ac = 0$: one real root
+- $b^2 - 4ac < 0$: no real roots
+`,
+	},
+	{
+		title: EMBED_TITLE,
+		category: 'Work/Projects',
+		age: 36 * HOUR,
+		tags: [['Work', 'Projects']],
+		content: `# ${EMBED_TITLE}
+
+## This week
+
+The design is signed off. Next up: content review.
+
+${EMBED_MARKUP}
+
+> The checklist comes from the Website relaunch note.
+`,
+	},
 ]
 
 const TAG_COLORS = {
@@ -158,16 +198,33 @@ async function createDemoNotes() {
 }
 
 /**
- * Opens the welcome note in a stable state for screenshots
+ * Opens a demo note in a stable state for screenshots
  *
  * @param {import('@playwright/test').Page} page the page
+ * @param {string} title the demo note title
  */
-async function openWelcomeNote(page) {
-	await page.goto(`${APP_PATH}/note/${noteIds[WELCOME_TITLE]}`)
-	await expect(page.locator('.note-editor__title h2')).toHaveText(WELCOME_TITLE)
+async function openDemoNote(page, title) {
+	await page.goto(`${APP_PATH}/note/${noteIds[title]}`)
+	await expect(page.locator('.note-editor__title h2')).toHaveText(title)
 	await expect(noteListItem(page, 'Shopping list')).toHaveCount(1)
 	await expect(navigationEntry(page, 'Getting started')).toBeVisible()
 	await page.addStyleTag({ content: SCREENSHOT_CSS })
+}
+
+/**
+ * @param {import('@playwright/test').Page} page the page
+ * @param {string} title the demo note title
+ */
+async function openLivePreview(page, title) {
+	await openDemoNote(page, title)
+	await navigationEntry(page, 'Settings').click()
+	const settings = page.getByRole('dialog', { name: 'QOwnNotes settings' })
+	await settings.getByText('Show preview beside the editor', { exact: true }).click()
+	await settings.getByRole('button', { name: 'Save', exact: true }).click()
+	await expect(settings).toBeHidden()
+	await expect(page.locator('.note-editor__body--split .cm-content')).toBeVisible()
+	await expect(page.locator('.note-editor__body--split .note-preview h1')).toHaveText(title)
+	await expect(page.getByText('Settings saved', { exact: true })).toBeHidden()
 }
 
 /**
@@ -197,14 +254,36 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('editor', async ({ page }) => {
-	await openWelcomeNote(page)
+	await openDemoNote(page, WELCOME_TITLE)
 	await expect(page.locator('.cm-content')).toContainText('Tag a few notes')
 	await screenshot(page, 'editor')
 })
 
 test('preview', async ({ page }) => {
-	await openWelcomeNote(page)
+	await openDemoNote(page, WELCOME_TITLE)
 	await page.getByRole('button', { name: 'Preview', exact: true }).click()
 	await expect(page.locator('.note-preview h1')).toHaveText(WELCOME_TITLE)
 	await screenshot(page, 'preview')
+})
+
+test('live preview: LaTeX math', async ({ page }) => {
+	await openLivePreview(page, MATH_TITLE)
+	await expect(page.locator('.cm-content span').getByText('\\frac', { exact: true })).toBeVisible()
+	await expect(page.locator('.note-preview p > .katex > .katex-html')).toHaveCount(2)
+	await expect(page.locator('.note-preview .katex-display .katex-html')).toBeVisible()
+	await expect.poll(() => page.evaluate(async () => {
+		const faces = await document.fonts.load('1em KaTeX_Main')
+		return faces.some(({ status }) => status === 'loaded')
+	})).toBe(true)
+	await screenshot(page, 'latex-math')
+})
+
+test('live preview: note embeds', async ({ page }) => {
+	await openLivePreview(page, EMBED_TITLE)
+	await expect(page.locator('.cm-content .cm-qn-embed')).toHaveText(EMBED_MARKUP)
+	const embed = page.locator('.note-preview .note-embed')
+	await expect(embed.getByRole('link', { name: /Website relaunch#Milestones/u })).toBeVisible()
+	await expect(embed.getByRole('heading', { name: 'Milestones' })).toBeVisible()
+	await expect(embed.getByRole('checkbox')).toHaveCount(3)
+	await screenshot(page, 'note-embeds')
 })
