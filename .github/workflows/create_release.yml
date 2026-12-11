@@ -64,6 +64,7 @@ jobs:
         with:
           name: release-inputs-${{ github.sha }}
           path: |
+            css/
             js/
             release-notes.md
           if-no-files-found: error
