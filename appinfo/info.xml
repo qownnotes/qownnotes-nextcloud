@@ -38,6 +38,8 @@ Tags need the PHP extension `pdo_sqlite`. If you switch from the QOwnNotesAPI or
     <repository type="git">https://github.com/qownnotes/qownnotes-nextcloud.git</repository>
     <screenshot>https://raw.githubusercontent.com/qownnotes/qownnotes-nextcloud/main/docs/screenshots/editor.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/qownnotes/qownnotes-nextcloud/main/docs/screenshots/preview.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/qownnotes/qownnotes-nextcloud/main/docs/screenshots/latex-math.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/qownnotes/qownnotes-nextcloud/main/docs/screenshots/note-embeds.png</screenshot>
 
     <dependencies>
         <php min-version="8.2" max-version="8.5"/>
