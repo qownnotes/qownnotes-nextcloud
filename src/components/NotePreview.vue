@@ -37,9 +37,24 @@ export default {
 			type: Boolean,
 			default: false,
 		},
+
+		category: {
+			type: String,
+			default: '',
+		},
+
+		resolveEmbed: {
+			type: Function,
+			default: null,
+		},
+
+		noteHref: {
+			type: Function,
+			default: null,
+		},
 	},
 
-	emits: ['toggleTask', 'scroll', 'rendered', 'openLink'],
+	emits: ['toggleTask', 'scroll', 'rendered', 'openLink', 'openNote'],
 
 	data() {
 		return {
@@ -55,6 +70,9 @@ export default {
 			return renderMarkdown(this.content, {
 				apiBase: API_BASE,
 				noteId: this.noteId,
+				category: this.category,
+				resolveEmbed: this.resolveEmbed,
+				noteHref: this.noteHref,
 				onCodeLanguagesLoaded: () => {
 					this.codeLanguagesLoaded++
 				},
@@ -110,19 +128,27 @@ export default {
 
 		onClick(event) {
 			const target = event.target
+			const source = target instanceof Element ? target.closest('a[data-embed-note-id]') : null
+			if (source) {
+				if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+					event.preventDefault()
+					this.$emit('openNote', Number(source.dataset.embedNoteId), source.dataset.embedHeading)
+				}
+				return
+			}
 			const link = target instanceof Element ? target.closest('a[data-href]') : null
 			if (link && parseLink(link.dataset.href).type !== 'external') {
 				// Links to notes, headings and files of the note folder are opened by the note editor
 				event.preventDefault()
-				this.$emit('openLink', link.dataset.href)
+				this.$emit('openLink', link.dataset.href, Number(link.dataset.sourceNoteId ?? this.noteId))
 				return
 			}
 			if (!(target instanceof HTMLInputElement) || !target.classList.contains('task-list-item-checkbox')) {
 				return
 			}
 			event.preventDefault()
-			if (!this.readonly) {
-				const checkboxes = [...this.$refs.root.querySelectorAll('input.task-list-item-checkbox')]
+			if (!this.readonly && !target.disabled) {
+				const checkboxes = [...this.$refs.root.querySelectorAll('input.task-list-item-checkbox:not(:disabled)')]
 				this.$emit('toggleTask', checkboxes.indexOf(target))
 			}
 		},
@@ -191,6 +217,26 @@ export default {
 	margin-inline: -1.4em 0.4em;
 	vertical-align: middle;
 	cursor: pointer;
+}
+
+.note-preview :deep(.task-list-item-checkbox:disabled) {
+	cursor: default;
+}
+
+.note-preview :deep(.note-embed) {
+	color: inherit;
+	border-inline-start-color: var(--color-primary-element);
+	padding-block: 0.5em;
+	background-color: var(--color-background-hover);
+}
+
+.note-preview :deep(.note-embed-source) {
+	display: inline-block;
+	margin-bottom: 0.5em;
+}
+
+.note-preview :deep(.note-embed--unavailable) {
+	color: var(--color-text-maxcontrast);
 }
 
 .note-preview :deep(a) {

@@ -14,6 +14,7 @@ const DEFAULT_LOCAL_SETTINGS = {
 	sortOrder: 'modified',
 	preview: false,
 	sideBySidePreview: false,
+	noteEmbeds: true,
 	tagFilterMode: 'or',
 	includeChildTags: true,
 	// Show the leading emoji of the note headline as icon in the note list, like QOwnNotes Desktop

@@ -12,7 +12,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search'
 import { Compartment, EditorState, Prec } from '@codemirror/state'
 import { drawSelection, EditorView, highlightActiveLine, keymap, placeholder } from '@codemirror/view'
-import { insertCodeBlock, insertTaskAbove, linkClicking, markdownEditorHighlighting, openLinkAtCursor, toggleTaskCheckbox, toggleTaskList } from '../utils/markdownEditor.js'
+import { insertCodeBlock, insertNoteEmbed, insertTaskAbove, linkClicking, markdownEditorHighlighting, noteEmbedAt, noteEmbedHighlighting, openLinkAtCursor, toggleTaskCheckbox, toggleTaskList } from '../utils/markdownEditor.js'
 import { createSearchPanel, searchPanelTheme } from '../utils/searchPanel.js'
 
 const theme = EditorView.theme({
@@ -87,9 +87,14 @@ export default {
 			type: String,
 			default: '',
 		},
+
+		resolveNoteEmbed: {
+			type: Function,
+			default: null,
+		},
 	},
 
-	emits: ['update:modelValue', 'scroll', 'openLink', 'insertLink'],
+	emits: ['update:modelValue', 'scroll', 'openLink', 'openEmbed', 'insertLink'],
 
 	watch: {
 		modelValue(value) {
@@ -102,12 +107,17 @@ export default {
 		readonly(value) {
 			this.view?.dispatch({ effects: this.readonlyCompartment.reconfigure(this.readonlyExtensions(value)) })
 		},
+
+		resolveNoteEmbed(resolveEmbed) {
+			this.view?.dispatch({ effects: this.embedCompartment.reconfigure(resolveEmbed ? noteEmbedHighlighting(resolveEmbed) : []) })
+		},
 	},
 
 	created() {
 		// Not reactive: CodeMirror manages its own state
 		this.view = null
 		this.readonlyCompartment = new Compartment()
+		this.embedCompartment = new Compartment()
 		// The scroll position set by scrollToLine, its scroll event is not passed on
 		this.expectedScrollTop = null
 	},
@@ -132,14 +142,15 @@ export default {
 						{ key: 'Mod-l', run: () => this.openLinkDialog(), preventDefault: true },
 						{ key: 'Mod-Shift-l', run: () => this.openLinkDialog('note'), preventDefault: true },
 						// Like in QOwnNotes Desktop, Ctrl+Space toggles a checkbox or follows the link at the cursor
-						{ key: 'Ctrl-Space', run: (view) => toggleTaskCheckbox(view) || openLinkAtCursor(view, openLink), preventDefault: true },
+						{ key: 'Ctrl-Space', run: (view) => toggleTaskCheckbox(view) || this.openEmbedAt(view.state, view.state.selection.main.head) || openLinkAtCursor(view, openLink), preventDefault: true },
 						...defaultKeymap,
 						...historyKeymap,
 						...searchKeymap,
 						indentWithTab,
 					]),
 					markdownEditorHighlighting(),
-					linkClicking(openLink),
+					linkClicking(openLink, this.openEmbedAt),
+					this.embedCompartment.of(this.resolveNoteEmbed ? noteEmbedHighlighting(this.resolveNoteEmbed) : []),
 					EditorView.lineWrapping,
 					placeholder(this.placeholder),
 					theme,
@@ -170,6 +181,24 @@ export default {
 			if (this.view && insertCodeBlock(this.view)) {
 				this.view.focus()
 			}
+		},
+
+		insertEmbed(markup) {
+			if (this.view && insertNoteEmbed(this.view, markup)) {
+				this.view.focus()
+			}
+		},
+
+		openEmbedAt(state, pos, newTab = false) {
+			const embed = this.resolveNoteEmbed && noteEmbedAt(state, pos)
+			if (!embed) {
+				return false
+			}
+			const note = this.resolveNoteEmbed(embed.path)
+			if (note) {
+				this.$emit('openEmbed', note.id, embed.heading, newTab)
+			}
+			return true
 		},
 
 		openLinkDialog(tab = 'web') {

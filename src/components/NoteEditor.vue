@@ -81,6 +81,12 @@
 							</template>
 							{{ t('qownnotes', 'Link to note') }} (Ctrl+Shift+L)
 						</NcActionButton>
+						<NcActionButton v-if="!note.readonly && resolveEmbed" closeAfterClick @click="showLinkDialog(undefined, 'note', true)">
+							<template #icon>
+								<FileDocumentPlusOutline :size="20" />
+							</template>
+							{{ t('qownnotes', 'Insert note embed') }}
+						</NcActionButton>
 						<NcActionInput
 							v-if="!note.readonly"
 							v-model="newTitle"
@@ -115,8 +121,10 @@
 				v-model="content"
 				:readonly="note.readonly"
 				:placeholder="t('qownnotes', 'Write your note …')"
+				:resolveNoteEmbed="editorEmbedResolver"
 				@scroll="onEditorScroll"
 				@insertLink="showLinkDialog"
+				@openEmbed="openNote"
 				@openLink="openLink" />
 			<NotePreview
 				v-if="preview"
@@ -124,9 +132,13 @@
 				:content="content"
 				:noteId="noteId"
 				:readonly="note.readonly"
+				:category="note.category ?? ''"
+				:resolveEmbed="resolveEmbed"
+				:noteHref="noteHref"
 				@toggleTask="onToggleTask"
 				@scroll="onPreviewScroll"
 				@rendered="onPreviewRendered"
+				@openNote="openNote"
 				@openLink="openLink" />
 		</div>
 
@@ -164,6 +176,7 @@
 			:category="note.category ?? ''"
 			:selection="linkSelection"
 			:initialTab="linkTab"
+			:embed="embedDialog"
 			@insert="insertLink"
 			@close="closeLinkDialog" />
 	</div>
@@ -181,6 +194,7 @@ import NcDialog from '@nextcloud/vue/components/NcDialog'
 import CodeTags from 'vue-material-design-icons/CodeTags.vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 import EyeOutline from 'vue-material-design-icons/EyeOutline.vue'
+import FileDocumentPlusOutline from 'vue-material-design-icons/FileDocumentPlusOutline.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import FormatListCheckbox from 'vue-material-design-icons/FormatListCheckbox.vue'
 import ImagePlus from 'vue-material-design-icons/ImagePlus.vue'
@@ -202,7 +216,7 @@ import { useSettingsStore } from '../stores/settings.js'
 import { useTagsStore } from '../stores/tags.js'
 import { toggleTask } from '../utils/markdown.js'
 import { attachmentUrl } from '../utils/mediaLinks.js'
-import { findHeadingLine, findLinkedNote, parseLink } from '../utils/noteLinks.js'
+import { findHeadingLine, findLinkedNote, findWikiNote, parseLink } from '../utils/noteLinks.js'
 import { shouldRenameFromContent, titleFromContent } from '../utils/noteTitle.js'
 
 const AUTOSAVE_DELAY = 1000
@@ -215,6 +229,7 @@ export default {
 		Delete,
 		DiffView,
 		EyeOutline,
+		FileDocumentPlusOutline,
 		FolderOutline,
 		FormatListCheckbox,
 		ImagePlus,
@@ -268,6 +283,7 @@ export default {
 			linkDialogOpen: false,
 			linkSelection: '',
 			linkTab: 'web',
+			embedDialog: false,
 		}
 	},
 
@@ -284,6 +300,19 @@ export default {
 
 		sideBySidePreview() {
 			return this.settingsStore.local.sideBySidePreview
+		},
+
+		resolveEmbed() {
+			return this.settingsStore.local.noteEmbeds ? this.findEmbedSource : null
+		},
+
+		editorEmbedResolver() {
+			if (!this.resolveEmbed) {
+				return null
+			}
+			const notes = this.notesStore.list
+			const category = this.note.category ?? ''
+			return (path) => findWikiNote(notes, category, path)
 		},
 
 		dirty() {
@@ -396,6 +425,10 @@ export default {
 	methods: {
 		t,
 
+		findEmbedSource(category, path) {
+			return findWikiNote(this.notesStore.list, category, path)
+		},
+
 		async toggleTaskList() {
 			if (this.note.readonly) {
 				return
@@ -418,7 +451,7 @@ export default {
 			this.$refs.editor?.insertCode()
 		},
 
-		async showLinkDialog(selection, tab = 'web') {
+		async showLinkDialog(selection, tab = 'web', embed = false) {
 			if (this.note.readonly) {
 				return
 			}
@@ -428,12 +461,17 @@ export default {
 			}
 			this.linkSelection = selection ?? this.$refs.editor?.selectedText() ?? ''
 			this.linkTab = tab
+			this.embedDialog = embed
 			this.linkDialogOpen = true
 		},
 
 		insertLink(text) {
 			if (!this.note.readonly) {
-				this.$refs.editor?.insertText(text)
+				if (this.embedDialog) {
+					this.$refs.editor?.insertEmbed(text)
+				} else {
+					this.$refs.editor?.insertText(text)
+				}
 			}
 		},
 
@@ -545,22 +583,36 @@ export default {
 		 * a new browser tab
 		 *
 		 * @param {string} href the link
+		 * @param {number} sourceId note containing the link (the embedded source or the open note)
 		 */
-		openLink(href) {
+		openLink(href, sourceId = this.noteId) {
 			const link = parseLink(href)
 			if (link.type === 'external') {
 				window.open(link.path, '_blank', 'noopener,noreferrer')
 			} else if (link.type === 'heading') {
-				this.jumpToHeading(link.fragment)
+				this.openNote(sourceId, link.fragment)
 			} else if (link.type === 'file') {
-				const note = findLinkedNote(this.notesStore.list, this.note.category ?? '', link.path)
-				if (note?.id === this.noteId) {
-					this.jumpToHeading(link.fragment)
-				} else if (note) {
-					this.$router.push(noteRoute(note.id, routeFolder(this.$route), link.fragment || null))
+				const source = this.notesStore.get(sourceId)
+				const note = findLinkedNote(this.notesStore.list, source?.category ?? '', link.path)
+				if (note) {
+					this.openNote(note.id, link.fragment)
 				} else {
-					window.open(attachmentUrl(API_BASE, this.noteId, link.path, true), '_blank', 'noopener,noreferrer')
+					window.open(attachmentUrl(API_BASE, sourceId, link.path, true), '_blank', 'noopener,noreferrer')
 				}
+			}
+		},
+
+		noteHref(id, heading) {
+			return this.$router.resolve(noteRoute(id, routeFolder(this.$route), heading)).href
+		},
+
+		openNote(id, heading, newTab = false) {
+			if (newTab) {
+				window.open(this.noteHref(id, heading), '_blank', 'noopener,noreferrer')
+			} else if (id === this.noteId) {
+				this.jumpToHeading(heading)
+			} else {
+				this.$router.push(noteRoute(id, routeFolder(this.$route), heading))
 			}
 		},
 

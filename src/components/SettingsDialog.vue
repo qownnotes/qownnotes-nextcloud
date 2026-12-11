@@ -115,6 +115,9 @@
 			<p class="settings-hint">
 				{{ t('qownnotes', 'The preview updates as you type. This setting is saved in this browser only.') }}
 			</p>
+			<NcCheckboxRadioSwitch v-model="noteEmbeds" type="switch">
+				{{ t('qownnotes', 'Enable note embeds') }}
+			</NcCheckboxRadioSwitch>
 		</NcAppSettingsSection>
 
 		<NcAppSettingsSection id="qownnotes-settings-navigation" :name="t('qownnotes', 'Navigation')">
@@ -192,6 +195,7 @@ export default {
 			DEFAULT_NOTES_PATH,
 			form: {},
 			sideBySidePreview: false,
+			noteEmbeds: true,
 			saving: false,
 			candidates: [],
 		}
@@ -226,6 +230,7 @@ export default {
 				if (open) {
 					this.form = { ...this.settingsStore.server }
 					this.sideBySidePreview = this.settingsStore.local.sideBySidePreview
+					this.noteEmbeds = this.settingsStore.local.noteEmbeds
 					this.loadCandidates()
 				}
 			},
@@ -306,6 +311,7 @@ export default {
 					this.settingsStore.setLocal('preview', true)
 				}
 				this.settingsStore.setLocal('sideBySidePreview', this.sideBySidePreview)
+				this.settingsStore.setLocal('noteEmbeds', this.noteEmbeds)
 				showSuccess(t('qownnotes', 'Settings saved'))
 				this.$emit('update:open', false)
 				this.$emit('changed')

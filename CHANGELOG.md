@@ -1,5 +1,11 @@
 # QOwnNotes for Nextcloud Changelog
 
+## Unreleased
+
+- Embed read-only previews of other notes or their heading sections with `![[Note]]` and `![[Note#Heading]]`, or use
+  **Insert note embed** in the note actions. Open the source from the preview or with Ctrl-click in the editor
+  ([QOwnNotes #3886](https://github.com/pbek/QOwnNotes/issues/3886)).
+
 ## 26.12.1
 
 - Hide YAML front matter from the note preview.

@@ -75,6 +75,19 @@ Use the **Preview** button to hide or show it. On narrow screens, the preview ap
 The editor and the preview scroll together like in QOwnNotes Desktop, and switching between them keeps the position.
 This preference is remembered in the current browser only.
 
+### Note embeds
+
+Put `![[Project]]` or `![[Project#Next steps]]` on its own line to show a whole note or a heading and its section in the preview.
+Sections include subheadings and stop at the next heading of the same or higher level. Use a path from the note folder
+root, such as `![[/Work/Project#Next steps]]`, to distinguish notes with the same name.
+
+Choose **Insert note embed** in the note’s **…** menu to pick a note and optionally a section. The editor stores only the embed
+markup. Relative links and images resolve from the source note, and tasks in the embed are read-only.
+Click the source link in the preview or **Ctrl-click** (**Cmd-click** on macOS) the markup in the editor to open the source
+at the specified heading. Hold **Shift** as well in the editor to open it in a new browser tab.
+
+Embeds are on by default. To disable them in this browser, turn off **Enable note embeds** under **QOwnNotes settings → Editor**.
+
 ## Bookmarks
 
 Click **Bookmarks** at the bottom of the app navigation to see all bookmarks, like the bookmarks that the

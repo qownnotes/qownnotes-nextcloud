@@ -12,6 +12,7 @@ import { tagHighlighter, tags } from '@lezer/highlight'
 import { findAngleLinks } from './angleLinks.js'
 import { codeHighlighter } from './codeHighlighting.js'
 import { withFrontmatter } from './markdownFrontmatter.js'
+import { parseNoteEmbedLine } from './noteEmbeds.js'
 
 // Use Nextcloud's theme colors so highlighting also works in dark mode.
 export const markdownHighlightStyle = HighlightStyle.define([
@@ -85,6 +86,101 @@ const codeBlockPlugin = ViewPlugin.fromClass(class {
 }, { decorations: (plugin) => plugin.decorations })
 
 const NON_LINK_NODES = new Set(['InlineCode', 'FencedCode', 'CodeBlock', 'HTMLBlock', 'CommentBlock', 'Comment', 'Frontmatter'])
+const NON_EMBED_NODES = new Set([...NON_LINK_NODES, 'Blockquote', 'ListItem'])
+
+/**
+ * @param {import('@lezer/common').Tree} tree the syntax tree
+ * @param {import('@codemirror/state').Line} line the source line
+ * @return {object|null} the embed on the line, with document offsets
+ */
+function noteEmbedOnLine(tree, line) {
+	const embed = parseNoteEmbedLine(line.text)
+	if (!embed) {
+		return null
+	}
+	const from = line.from + embed.from
+	for (let node = tree.resolveInner(from, 1); node; node = node.parent) {
+		if (NON_EMBED_NODES.has(node.name)) {
+			return null
+		}
+	}
+	return { ...embed, from, to: line.from + embed.to }
+}
+
+/**
+ * @param {import('@codemirror/state').EditorState} state editor state
+ * @param {number} pos position in the editor
+ * @return {object|null} the embed at the position
+ */
+export function noteEmbedAt(state, pos) {
+	const line = state.doc.lineAt(pos)
+	const tree = ensureSyntaxTree(state, line.to, 50) ?? syntaxTree(state)
+	const embed = noteEmbedOnLine(tree, line)
+	return embed && pos >= embed.from && pos <= embed.to ? embed : null
+}
+
+/**
+ * @param {(path: string) => object|null} resolveEmbed finds the target note
+ * @return {import('@codemirror/state').Extension} syntax highlighting for embeds
+ */
+export function noteEmbedHighlighting(resolveEmbed) {
+	const mark = Decoration.mark({ class: 'cm-qn-link cm-qn-embed' })
+	const broken = Decoration.mark({ class: 'cm-qn-embed cm-qn-embed-broken' })
+	return ViewPlugin.fromClass(class {
+		constructor(view) {
+			this.decorations = this.build(view)
+		}
+
+		update(update) {
+			if (update.docChanged || update.viewportChanged || syntaxTree(update.startState) !== syntaxTree(update.state)) {
+				this.decorations = this.build(update.view)
+			}
+		}
+
+		build(view) {
+			const builder = new RangeSetBuilder()
+			const tree = syntaxTree(view.state)
+			let lastLine = 0
+			for (const { from, to } of view.visibleRanges) {
+				for (let pos = from; pos <= to;) {
+					const line = view.state.doc.lineAt(pos)
+					if (line.number > lastLine) {
+						const embed = noteEmbedOnLine(tree, line)
+						if (embed) {
+							builder.add(embed.from, embed.to, resolveEmbed(embed.path) ? mark : broken)
+						}
+						lastLine = line.number
+					}
+					pos = line.to + 1
+				}
+			}
+			return builder.finish()
+		}
+	}, { decorations: (plugin) => plugin.decorations })
+}
+
+/**
+ * Puts an embed on its own line without discarding surrounding text.
+ *
+ * @param {import('@codemirror/view').EditorView} view editor view
+ * @param {string} markup embed markup
+ * @return {boolean} whether the embed was inserted
+ */
+export function insertNoteEmbed(view, markup) {
+	const { state } = view
+	if (state.readOnly) {
+		return false
+	}
+	view.dispatch(state.update(state.changeByRange(({ from, to }) => {
+		const before = from === state.doc.lineAt(from).from ? '' : state.lineBreak
+		const after = to === state.doc.lineAt(to).to ? '' : state.lineBreak
+		return {
+			changes: { from, to, insert: before + markup + after },
+			range: EditorSelection.cursor(from + before.length + markup.length),
+		}
+	}), { scrollIntoView: true, userEvent: 'input' }))
+	return true
+}
 
 /**
  * The links like <Journal.md> of a line, excluding code, front matter and Markdown links
@@ -152,7 +248,8 @@ export function markdownEditorHighlighting() {
 		codeBlockPlugin,
 		angleLinkPlugin,
 		EditorView.baseTheme({
-			'.cm-qn-angle-link': { color: 'var(--color-primary-element)', textDecoration: 'underline' },
+			'.cm-qn-angle-link, .cm-qn-embed': { color: 'var(--color-primary-element)', textDecoration: 'underline' },
+			'.cm-qn-embed-broken': { color: 'var(--color-error-text, var(--color-error))', textDecorationStyle: 'dashed' },
 		}),
 	]
 }
@@ -360,9 +457,10 @@ const linkHighlighter = tagHighlighter([{ tag: [tags.link, tags.url], class: 'cm
  * pointer cursor
  *
  * @param {(href: string) => void} openLink called with the link
+ * @param {(state: import('@codemirror/state').EditorState, pos: number, newTab: boolean) => boolean} [openEmbed] handles an embed at the position
  * @return {Array} CodeMirror extensions
  */
-export function linkClicking(openLink) {
+export function linkClicking(openLink, openEmbed) {
 	const isModifier = (event) => (/Mac/u.test(navigator.platform) ? event.metaKey : event.ctrlKey)
 	const setModifier = (view, on) => view.dom.classList.toggle('cm-qn-modifier', on)
 	return [
@@ -373,7 +471,14 @@ export function linkClicking(openLink) {
 					return false
 				}
 				const pos = view.posAtCoords({ x: event.clientX, y: event.clientY })
-				const href = pos === null ? null : linkAt(view.state, pos)
+				if (pos === null) {
+					return false
+				}
+				if (openEmbed?.(view.state, pos, event.shiftKey)) {
+					event.preventDefault()
+					return true
+				}
+				const href = linkAt(view.state, pos)
 				if (href === null) {
 					return false
 				}

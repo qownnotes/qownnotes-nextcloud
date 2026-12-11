@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { noteHeadings } from './markdown.js'
 import { isRelativeLink, resolveRelativePath } from './mediaLinks.js'
+
+export { findHeadingLine, headingSlug } from './markdown.js'
 
 // External links that can be opened in a new browser tab
 const EXTERNAL_LINK = /^(?:https?|ftp|mailto):/iu
@@ -69,37 +70,59 @@ export function findLinkedNote(notes, category, link) {
 }
 
 /**
- * GitHub style anchor of a heading, e.g. "second-heading" for "Second heading!"
+ * Resolves a wiki-style note target using the source note's subfolder, not the selected note-list filter.
+ * Unqualified names prefer the current subfolder, then its descendants, then the rest of the note folder.
  *
- * @param {string} text the heading text
- * @return {string}
+ * @param {Array<object>} notes all indexed notes
+ * @param {string} category source subfolder
+ * @param {string} path note name or path, with a leading slash for a path from the note folder root
+ * @return {object|null}
  */
-export function headingSlug(text) {
-	return text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/gu, '-')
+export function findWikiNote(notes, category, path) {
+	const segments = path.replace(/^\//u, '').split('/')
+	const name = segments.pop().toLowerCase()
+	const folder = path.startsWith('/') ? segments.join('/') : segments.length ? [category, ...segments].filter(Boolean).join('/') : null
+	let best = null
+	let bestRank = Infinity
+	for (const note of notes) {
+		const candidateFolder = note.category ?? ''
+		if (folder !== null && candidateFolder !== folder) {
+			continue
+		}
+		const fileName = notePath(note).split('/').pop().toLowerCase()
+		if (name !== note.title.toLowerCase() && name !== fileName && name !== fileName.replace(/\.[^.]+$/u, '')) {
+			continue
+		}
+		const rank = candidateFolder === category
+			? 0
+			: category && candidateFolder.startsWith(category + '/') ? candidateFolder.split('/').length : Infinity
+		if (!best || rank < bestRank || (rank === bestRank && ((note.modified ?? 0) > (best.modified ?? 0)
+			|| ((note.modified ?? 0) === (best.modified ?? 0) && note.id < best.id)))) {
+			best = note
+			bestRank = rank
+		}
+	}
+	return best
 }
 
 /**
- * The line of the heading a link fragment points to; the fragment is the URL-encoded heading text like in
- * QOwnNotes Desktop ("Heading%20text"), or its GitHub style anchor ("heading-text")
+ * Builds unambiguous markup for the embed picker, qualifying a note when its name would select another note.
  *
- * @param {string} content the note text
- * @param {string} fragment the fragment of the link, without "#"
- * @return {number|null} the line (0-based), or null if there is no such heading
+ * @param {Array<object>} notes all indexed notes
+ * @param {string} category source subfolder
+ * @param {object} note the selected note
+ * @param {string} heading the optional heading
+ * @return {string} empty if the target cannot be represented
  */
-export function findHeadingLine(content, fragment) {
-	let text = fragment
-	try {
-		text = decodeURIComponent(fragment)
-	} catch {
-		// Fragments with invalid escape sequences are used as they are
+export function noteEmbedMarkup(notes, category, note, heading = '') {
+	if (/[|[\]\r\n]/u.test(heading) || heading.startsWith('^')) {
+		return ''
 	}
-	text = text.trim()
-	if (text === '') {
-		return null
+	const folder = note.category ? `/${note.category}/` : '/'
+	for (const path of [note.title, folder + note.title, '/' + notePath(note)]) {
+		if (!/[#|[\]\r\n]/u.test(path) && findWikiNote(notes, category, path)?.id === note.id) {
+			return `![[${path}${heading ? '#' + heading : ''}]]`
+		}
 	}
-
-	const headings = noteHeadings(content)
-	const heading = headings.find((candidate) => candidate.text.trim().toLowerCase() === text.toLowerCase())
-		?? headings.find((candidate) => headingSlug(candidate.text) === headingSlug(text))
-	return heading?.line ?? null
+	return ''
 }

@@ -5,11 +5,15 @@
 
 <template>
 	<NcDialog
-		:name="t('qownnotes', 'Insert link')"
+		:name="dialogTitle"
 		isForm
 		@submit.prevent="insert"
 		@update:open="$emit('close')">
-		<div class="link-dialog__tabs" role="tablist" :aria-label="t('qownnotes', 'Link type')">
+		<div
+			v-if="!embed"
+			class="link-dialog__tabs"
+			role="tablist"
+			:aria-label="t('qownnotes', 'Link type')">
 			<button
 				v-for="item in tabs"
 				:id="`link-tab-${item.id}`"
@@ -26,6 +30,7 @@
 			</button>
 		</div>
 		<div
+			v-if="!embed"
 			v-show="tab === 'web'"
 			id="link-panel-web"
 			role="tabpanel"
@@ -46,8 +51,8 @@
 		<div
 			v-show="tab === 'note'"
 			id="link-panel-note"
-			role="tabpanel"
-			aria-labelledby="link-tab-note"
+			:role="embed ? undefined : 'tabpanel'"
+			:aria-labelledby="embed ? undefined : 'link-tab-note'"
 			class="link-dialog__fields">
 			<NcTextField ref="noteSearch" v-model="query" :label="t('qownnotes', 'Search notes')" />
 			<div class="link-dialog__notes">
@@ -64,13 +69,27 @@
 				</p>
 			</div>
 		</div>
-		<NcTextField v-model="title" :label="t('qownnotes', 'Link text')" />
+		<template v-if="embed && selectedNote">
+			<label v-if="wholeEmbed" class="link-dialog__section">
+				{{ t('qownnotes', 'Section to embed') }}
+				<select v-model="embedHeading">
+					<option value="">{{ t('qownnotes', 'Entire note') }}</option>
+					<option v-for="heading in embedHeadings" :key="heading.line" :value="heading.text">
+						{{ '#'.repeat(heading.level) }} {{ heading.text }}
+					</option>
+				</select>
+			</label>
+			<p v-else role="status">
+				{{ t('qownnotes', 'This note cannot be embedded.') }}
+			</p>
+		</template>
+		<NcTextField v-if="!embed" v-model="title" :label="t('qownnotes', 'Link text')" />
 		<template #actions>
 			<NcButton @click="$emit('close')">
 				{{ t('qownnotes', 'Cancel') }}
 			</NcButton>
 			<NcButton type="submit" variant="primary" :disabled="!canInsert">
-				{{ t('qownnotes', 'Insert link') }}
+				{{ dialogTitle }}
 			</NcButton>
 		</template>
 	</NcDialog>
@@ -83,6 +102,9 @@ import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { fetchLinkTitle } from '../api.js'
 import { markdownLink, relativeNoteLink } from '../utils/insertLink.js'
+import { noteHeadings } from '../utils/markdown.js'
+import { isEncryptedNote } from '../utils/noteEmbeds.js'
+import { noteEmbedMarkup } from '../utils/noteLinks.js'
 
 export default {
 	name: 'LinkDialog',
@@ -93,25 +115,31 @@ export default {
 		category: { type: String, default: '' },
 		selection: { type: String, default: '' },
 		initialTab: { type: String, default: 'web', validator: (value) => ['web', 'note'].includes(value) },
+		embed: { type: Boolean, default: false },
 	},
 
 	emits: ['close', 'insert'],
 	data() {
 		const isUrl = /^https?:\/\/\S+$/iu.test(this.selection.trim())
 		return {
-			tab: this.initialTab,
+			tab: this.embed ? 'note' : this.initialTab,
 			url: isUrl ? this.selection.trim() : '',
 			webTitle: isUrl ? '' : this.selection,
 			fetchedTitle: '',
 			noteTitle: isUrl ? '' : this.selection,
 			query: '',
 			selectedNote: null,
+			embedHeading: '',
 			fetching: false,
 			fetchError: '',
 		}
 	},
 
 	computed: {
+		dialogTitle() {
+			return this.embed ? t('qownnotes', 'Insert note embed') : t('qownnotes', 'Insert link')
+		},
+
 		title: {
 			get() {
 				return this.tab === 'web' ? this.webTitle : this.noteTitle
@@ -146,7 +174,29 @@ export default {
 		},
 
 		canInsert() {
+			if (this.embed) {
+				return !!this.wholeEmbed
+			}
 			return this.tab === 'web' ? !!this.webUrl : !!this.selectedNote
+		},
+
+		wholeEmbed() {
+			const note = this.selectedNote
+			return note && typeof note.content === 'string' && !isEncryptedNote(note.content)
+				? noteEmbedMarkup(this.notes, this.category, note)
+				: ''
+		},
+
+		embedHeadings() {
+			const seen = new Set()
+			return noteHeadings(this.selectedNote?.content ?? '', true).filter(({ text }) => {
+				const key = text.trim().toLowerCase()
+				if (!key || seen.has(key) || /[|[\]\r\n]/u.test(text) || text.startsWith('^')) {
+					return false
+				}
+				seen.add(key)
+				return true
+			})
 		},
 	},
 
@@ -223,6 +273,7 @@ export default {
 				this.noteTitle = note.title
 			}
 			this.selectedNote = note
+			this.embedHeading = ''
 		},
 
 		scheduleFetch() {
@@ -280,8 +331,12 @@ export default {
 			if (!this.canInsert) {
 				return
 			}
-			const href = this.tab === 'web' ? this.webUrl : relativeNoteLink(this.category, this.selectedNote)
-			this.$emit('insert', markdownLink(this.title, href))
+			if (this.embed) {
+				this.$emit('insert', noteEmbedMarkup(this.notes, this.category, this.selectedNote, this.embedHeading))
+			} else {
+				const href = this.tab === 'web' ? this.webUrl : relativeNoteLink(this.category, this.selectedNote)
+				this.$emit('insert', markdownLink(this.title, href))
+			}
 			this.$emit('close')
 		},
 	},
@@ -322,5 +377,14 @@ export default {
 
 .link-dialog__error {
 	color: var(--color-text-maxcontrast);
+}
+
+.link-dialog__section {
+	display: flex;
+	flex-direction: column;
+}
+
+.link-dialog__section select {
+	width: 100%;
 }
 </style>
