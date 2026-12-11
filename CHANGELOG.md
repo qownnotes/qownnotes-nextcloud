@@ -1,6 +1,6 @@
 # QOwnNotes for Nextcloud Changelog
 
-## Unreleased
+## 26.12.2
 
 - Show the live preview beside the editor by default, while keeping saved browser preferences.
 - Render inline `$…$` and display `$$…$$` LaTeX math locally in the note preview, and highlight math syntax in the editor
